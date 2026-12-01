@@ -1,0 +1,793 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Interaktive 3D-Karte: 126 Gesundheits-Apps nach Stadt, Bereich und Datum. Interactive 3D map of 126 health apps in Germany.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Deutschlands Gesundheits-Apps">
+<meta property="og:description" content="Interaktive 3D-Karte: 126 Gesundheits-Apps nach Stadt, Bereich und Datum. Interactive 3D map of 126 health apps in Germany.">
+<meta property="og:url" content="https://plutobi.github.io/health-app-map/">
+<meta property="og:image" content="https://plutobi.github.io/health-app-map/cover.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234A2FBD'/%3E%3Cpath d='M13 7h6v6h6v6h-6v6h-6v-6H7v-6h6z' fill='%23fff'/%3E%3C/svg%3E">
+<style>:root { color-scheme: light; padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px); } body { margin: 0; } img { max-width: 100%; } [hidden] { display: none !important; }</style>
+<title>Deutschlands Gesundheits-Apps</title>
+<style>
+@font-face { font-family: 'Inter'; font-weight: 100 900; font-display: swap; src: url(fonts/inter-latin-wght-normal.woff2) format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Instrument Serif'; font-weight: 400; font-display: swap; src: url(fonts/instrument-serif-latin-400-normal.woff2) format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Inter'; font-weight: 100 900; font-display: swap; src: url(fonts/inter-latin-ext-wght-normal.woff2) format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: 'Instrument Serif'; font-weight: 400; font-display: swap; src: url(fonts/instrument-serif-latin-ext-400-normal.woff2) format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+/* Layout: filter rail left, map with timeline right; on phones map, timeline, then filters and list */
+:root {
+  --bg: #F4F1FA; --panel: #FFFFFF; --ink: #17151F; --muted: #5E5A70; --line: #E3DEF0; --accent: #4A2FBD; --on-accent: #FFFFFF;
+  --gold: #E9A800; --shadow: 0 18px 48px rgba(40, 22, 90, .18);
+  --body: Inter, system-ui, sans-serif; --display: 'Instrument Serif', Georgia, serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #111019; --panel: #1B1927; --ink: #F1EFF9; --muted: #A9A4BF; --line: #322E45; --accent: #AE98FF; --on-accent: #15112A;
+  --gold: #F5BE2E; --shadow: 0 18px 48px rgba(0, 0, 0, .5); color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #111019; --panel: #1B1927; --ink: #F1EFF9; --muted: #A9A4BF; --line: #322E45; --accent: #AE98FF; --on-accent: #15112A;
+  --gold: #F5BE2E; --shadow: 0 18px 48px rgba(0, 0, 0, .5); color-scheme: dark }
+
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 14px; line-height: 1.45; font-variant-numeric: tabular-nums; }
+* { box-sizing: border-box; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.app { height: 100%; min-height: 620px; display: grid; grid-template-columns: 344px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-areas: "rail map" "rail time"; column-gap: 18px; row-gap: 10px; padding-block: 14px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+
+.rail { grid-area: rail; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding-right: 6px; }
+.rail > * { flex: none; }
+header { display: flex; flex-direction: column; gap: 6px; }
+.top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+h1 { font-family: var(--display); font-weight: 400; font-size: 34px; line-height: 1.02; margin: 0; text-wrap: balance; }
+.sub { color: var(--muted); margin: 0; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 2px; background: var(--panel); }
+.seg button { border: 0; background: none; border-radius: 999px; padding: 4px 11px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+.count { display: flex; align-items: baseline; gap: 10px; }
+.count b { font-family: var(--display); font-weight: 400; font-size: 60px; line-height: .9; }
+.count span { color: var(--muted); }
+input[type="search"] { width: 100%; border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 9px 12px; }
+.types { align-self: flex-start; flex-wrap: wrap; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 4px 10px 4px 8px; font-size: 12.5px; }
+.chip i { width: 11px; height: 11px; border-radius: 3px; background: var(--c); }
+.chip small { color: var(--muted); }
+.chip[aria-pressed="true"] { border-color: var(--c); box-shadow: inset 0 0 0 1.5px var(--c); font-weight: 600; }
+.check { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.key { width: 14px; height: 14px; border-radius: 4px; background: var(--accent); }
+.key.rx { box-shadow: 0 0 0 2.5px var(--gold); }
+.key.gone { background: none; border: 2px dashed var(--muted); }
+h2 { font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.cities { display: flex; flex-direction: column; gap: 3px; }
+.cities button { display: grid; grid-template-columns: 86px minmax(0, 1fr) 24px; gap: 8px; align-items: center; border: 0; background: none; padding: 2px 0; text-align: left; }
+.cities .bar { height: 9px; border-radius: 3px; background: var(--accent); width: var(--w); }
+.cities em { font-style: normal; text-align: right; font-weight: 600; }
+.link { border: 0; background: none; color: var(--accent); font-size: 12px; font-weight: 600; text-transform: none; letter-spacing: 0; padding: 0; }
+.list { display: flex; flex-direction: column; }
+.row { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 10px; align-items: center; border: 0; border-top: 1px solid var(--line); background: none; padding: 7px 2px; text-align: left; }
+.row .ic { width: 34px; height: 34px; }
+.row b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row span span { display: block; color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row time { color: var(--muted); font-size: 12px; }
+.row[aria-current="true"] { background: var(--panel); }
+.empty { color: var(--muted); padding: 8px 0; }
+details { font-size: 12.5px; color: var(--muted); }
+summary { cursor: pointer; font-weight: 600; color: var(--ink); }
+details p { margin: 8px 0 0; }
+details a, .card a { color: var(--accent); }
+
+.ic { display: block; border-radius: 22%; background-color: #fff; background-image: url(icons.jpg); background-repeat: no-repeat;
+  background-size: 1200% 1100%; background-position: calc(var(--x) * 100% / 11) calc(var(--y) * 10%); }
+
+.stage { grid-area: map; position: relative; min-height: 0; overflow: hidden; border-radius: 16px; background: #241C14; box-shadow: var(--shadow); touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.stage.point { cursor: pointer; }
+.stage.drag { cursor: grabbing; }
+.stage canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+#labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.label { position: absolute; left: 0; top: 0; pointer-events: auto; white-space: nowrap; border: 0; border-radius: 999px; padding: 0 10px; height: 22px; line-height: 22px; font-size: 12px; font-weight: 700; background: #FBF8F2; color: #17151F; box-shadow: 0 6px 16px rgba(20, 12, 4, .45); z-index: 2; }
+.label[aria-pressed="true"] { background: #4A2FBD; color: #fff; }
+.loading, .hint { position: absolute; left: 50%; transform: translateX(-50%); background: rgba(20, 14, 10, .82); color: #FBF8F2; border-radius: 999px; font-size: 12.5px; font-weight: 600; padding: 6px 14px; pointer-events: none; text-align: center; width: max-content; max-width: calc(100% - 24px); }
+.loading { top: 45%; z-index: 3; }
+.hint { bottom: 12px; z-index: 3; }
+.zoom { position: absolute; right: 12px; top: 12px; display: flex; flex-direction: column; gap: 6px; z-index: 6; }
+.zoom button { width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); font-size: 18px; font-weight: 600; line-height: 1; box-shadow: 0 4px 12px rgba(0, 0, 0, .18); }
+#tilt { font-size: 13px; }
+.tip { position: absolute; z-index: 7; pointer-events: none; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; font-size: 12.5px; box-shadow: var(--shadow); max-width: 240px; }
+.tip span { display: block; color: var(--muted); }
+.card { position: absolute; left: 12px; bottom: 12px; z-index: 8; width: min(340px, calc(100% - 24px)); background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 14px; cursor: auto; user-select: text; -webkit-user-select: text; max-height: calc(100% - 24px); overflow-y: auto; }
+.card .head { display: grid; grid-template-columns: 56px minmax(0, 1fr) 28px; gap: 12px; align-items: start; }
+.card .ic { width: 56px; height: 56px; border: 1px solid var(--line); }
+.card h3 { margin: 0; font-size: 16px; line-height: 1.25; overflow-wrap: anywhere; }
+.card .head p { margin: 2px 0 0; color: var(--muted); }
+.close { width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--line); background: none; font-size: 16px; line-height: 1; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.tag { font-size: 11.5px; font-weight: 600; border-radius: 6px; padding: 2px 8px; border: 1.5px solid var(--c, var(--line)); }
+dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; margin: 10px 0 0; }
+dt { color: var(--muted); }
+dd { margin: 0; }
+.card > a { display: inline-block; margin-top: 10px; font-weight: 600; }
+
+.time { grid-area: time; display: grid; grid-template-columns: 44px 128px minmax(0, 1fr); gap: 12px; align-items: center; }
+#play { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; }
+#play svg { width: 18px; height: 18px; fill: currentColor; }
+#when { font-family: var(--display); font-size: 27px; line-height: 1.05; }
+.track { position: relative; min-width: 0; }
+#hist { display: block; width: 100%; height: 46px; }
+#range { width: 100%; margin: 0; accent-color: var(--accent); }
+.marks { position: relative; height: 15px; font-size: 11px; color: var(--muted); }
+.marks span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.marks span:first-child { transform: none; }
+.marks span:last-child { transform: translateX(-100%); }
+
+@media (max-width: 860px) {
+  html, body { height: auto; }
+  .app { height: auto; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+  .rail { display: contents; }
+  header { order: 0; } .count { order: 1; } .stage { order: 2; height: min(125vw, 74vh); min-height: 400px; flex: none; touch-action: pan-y; }
+  .time { order: 3; grid-template-columns: 44px minmax(0, 1fr); }
+  #when { font-size: 30px; } .track { grid-column: 1 / -1; }
+  .find { order: 4; } .filters { order: 5; } .topcities { order: 6; } details { order: 7; } .results { order: 8; }
+  .zoom { right: 8px; top: 8px; } .zoom button { width: 32px; height: 32px; }
+  .card { position: fixed; left: 0; right: 0; bottom: 0; width: auto; max-height: 62%; border-radius: 16px 16px 0 0; padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px)); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); z-index: 20; }
+}
+.filters, .find { display: flex; flex-direction: column; gap: 10px; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <aside class="rail">
+    <header>
+      <div class="top">
+        <h1 data-t="title"></h1>
+        <div class="seg" role="group" aria-label="Language"><button id="de" type="button">DE</button><button id="en" type="button">EN</button></div>
+      </div>
+      <p class="sub" data-t="sub"></p>
+    </header>
+    <div class="count" aria-live="polite"><b id="num"></b><span id="numText"></span></div>
+    <div class="find"><input id="q" type="search" autocomplete="off"></div>
+    <div class="filters">
+      <div class="seg types" id="types" role="group"></div>
+      <div class="chips" id="chips"></div>
+      <label class="check"><input id="gone" type="checkbox" checked><span data-t="showGone"></span></label>
+      <div class="legend">
+        <span><i class="key rx"></i><span data-t="legendRx"></span></span>
+        <span><i class="key"></i><span data-t="legendArea"></span></span>
+        <span><i class="key gone"></i><span data-t="legendGone"></span></span>
+      </div>
+    </div>
+    <section class="topcities"><h2 data-t="topCities"></h2><div class="cities" id="cities"></div></section>
+    <details><summary data-t="about"></summary><div id="aboutText"></div></details>
+    <section class="results"><h2><span id="listTitle"></span><button class="link" id="allCities" type="button" hidden></button></h2><div class="list" id="list"></div></section>
+  </aside>
+
+  <main class="stage" id="stage" tabindex="0">
+    <div id="labels"></div>
+    <div class="loading" id="loading" data-t="loading"></div>
+    <div class="hint" id="hint" hidden></div>
+    <div class="zoom"><button id="zin" type="button">+</button><button id="zout" type="button">−</button><button id="tilt" type="button">2D</button><button id="zfit" type="button">⤢</button></div>
+    <div class="tip" id="tip" hidden></div>
+    <div class="card" id="card" role="dialog" aria-live="polite" hidden></div>
+  </main>
+
+  <div class="time">
+    <button id="play" type="button"></button>
+    <div id="when"></div>
+    <div class="track">
+      <svg id="hist" preserveAspectRatio="none" aria-hidden="true"></svg>
+      <input id="range" type="range" min="0" step="1">
+      <div class="marks" id="marks"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const DATA = {"asOf":"2026-11-30","bbox":[3.2,18.2,45.6,55.9],"size":[1600,1753],"cats":["#7C4DFF","#FF8A00","#12B76A","#F0379B","#06B6D4","#F04438","#B42AC4","#1570EF","#F5B700","#9A6B3F"],"cities":{"Dägeling":{"lat":53.91,"lon":9.53},"Berlin":{"lat":52.52,"lon":13.405},"München":{"lat":48.137,"lon":11.575},"Hamburg":{"lat":53.551,"lon":9.993},"Prague":{"lat":50.075,"lon":14.437},"Stuttgart":{"lat":48.776,"lon":9.183},"Valley":{"lat":47.89,"lon":11.78},"San Benedetto del Tronto":{"lat":42.943,"lon":13.883},"Leipzig":{"lat":51.34,"lon":12.375},"Klosterneuburg":{"lat":48.305,"lon":16.326},"Bucharest":{"lat":44.427,"lon":26.103},"Potsdam":{"lat":52.396,"lon":13.059},"Darmstadt":{"lat":49.873,"lon":8.651},"Chemnitz":{"lat":50.828,"lon":12.921},"Erlangen":{"lat":49.598,"lon":11.004},"Aachen":{"lat":50.776,"lon":6.084},"Wiesbaden":{"lat":50.078,"lon":8.24},"Düsseldorf":{"lat":51.228,"lon":6.774},"Lübeck":{"lat":53.866,"lon":10.687},"Utrecht":{"lat":52.091,"lon":5.121},"Badenweiler":{"lat":47.802,"lon":7.673},"Dresden":{"lat":51.05,"lon":13.737},"Forchheim":{"lat":49.719,"lon":11.059},"Basel":{"lat":47.56,"lon":7.589},"Erfurt":{"lat":50.978,"lon":11.03},"Heerlen":{"lat":50.888,"lon":5.98},"Sevenum":{"lat":51.412,"lon":6.038},"Planegg":{"lat":48.106,"lon":11.425},"Troisdorf":{"lat":50.816,"lon":7.156},"Solingen":{"lat":51.171,"lon":7.083},"Graz":{"lat":47.07,"lon":15.44},"Vienna":{"lat":48.208,"lon":16.373},"Ulm":{"lat":48.401,"lon":9.988},"Holzkirchen":{"lat":47.881,"lon":11.7},"Jena":{"lat":50.927,"lon":11.589},"Pasching":{"lat":48.26,"lon":14.2},"Bremen":{"lat":53.079,"lon":8.802}},"apps":[{"n":"adidas Running","maker":"Runtastic","city":"Pasching","date":"2009-11-23","removed":null,"status":"store","rx":0,"cat":2,"basis":"directory","apple":"336599882"},{"n":"Pollen-Radar","maker":"ratiopharm GmbH","city":"Ulm","date":"2010-03-25","removed":null,"status":"store","rx":0,"cat":9,"basis":"imprint","apple":"363532519"},{"n":"Pollenflug-Vorhersage","maker":"Sandoz AG","city":"Holzkirchen","date":"2012-03-21","removed":null,"status":"store","rx":0,"cat":9,"basis":"proxy","apple":"510580157"},{"n":"mySugr","maker":"mySugr GmbH","city":"Vienna","date":"2012-06-01","removed":null,"status":"store","rx":0,"cat":2,"basis":"imprint","apple":"516509211"},{"n":"Freeletics","maker":"Freeletics GmbH","city":"München","date":"2013-06-26","removed":null,"status":"store","rx":0,"cat":2,"basis":"directory","apple":"654810212"},{"n":"Clue","maker":"BioWink GmbH","city":"Berlin","date":"2013-07-09","removed":null,"status":"store","rx":0,"cat":3,"basis":"imprint","apple":"657189652"},{"n":"MyTherapy","maker":"smartpatient GmbH","city":"München","date":"2013-07-23","removed":null,"status":"store","rx":0,"cat":8,"basis":"imprint","apple":"662170995"},{"n":"Mimi Hörtest","maker":"Mimi Hearing Technologies GmbH","city":"Berlin","date":"2014-11-03","removed":null,"status":"store","rx":0,"cat":9,"basis":"imprint","apple":"932496645"},{"n":"YAZIO","maker":"YAZIO GmbH","city":"Erfurt","date":"2015-01-06","removed":null,"status":"store","rx":0,"cat":2,"basis":"imprint","apple":"946099227"},{"n":"7Mind","maker":"7Mind GmbH","city":"Berlin","date":"2015-03-23","removed":null,"status":"store","rx":0,"cat":0,"basis":"imprint","apple":"943347681"},{"n":"TK-Husteblume","maker":"Techniker Krankenkasse","city":"Hamburg","date":"2015-04-08","removed":null,"status":"store","rx":0,"cat":7,"basis":"imprint","apple":"977677768"},{"n":"DocMorris","maker":"DocMorris N.V.","city":"Heerlen","date":"2015-05-25","removed":null,"status":"store","rx":0,"cat":8,"basis":"imprint","apple":"976600580"},{"n":"Meine BARMER","maker":"BARMER","city":"Berlin","date":"2015-05-30","removed":null,"status":"store","rx":0,"cat":7,"basis":"imprint","apple":"956752981"},{"n":"MindDoc","maker":"MindDoc Health GmbH","city":"München","date":"2015-11-11","removed":null,"status":"store","rx":0,"cat":0,"basis":"directory","apple":"1052216403"},{"n":"TeleClinic","maker":"TeleClinic GmbH","city":"München","date":"2016-03-25","removed":null,"status":"store","rx":0,"cat":7,"basis":"imprint","apple":"1094776229"},{"n":"Fddb","maker":"Food Database GmbH","city":"Bremen","date":"2016-04-29","removed":null,"status":"store","rx":0,"cat":2,"basis":"directory","apple":"1105332761"},{"n":"Shop Apotheke","maker":"Shop-Apotheke Service B.V.","city":"Sevenum","date":"2016-05-12","removed":null,"status":"store","rx":0,"cat":8,"basis":"imprint","apple":"1104967519"},{"n":"Humanoo","maker":"eTherapists GmbH","city":"Berlin","date":"2016-05-23","removed":null,"status":"store","rx":0,"cat":2,"basis":"imprint","apple":"1100660139"},{"n":"Preventicus Heartbeats","maker":"Preventicus GmbH","city":"Jena","date":"2016-07-01","removed":null,"status":"store","rx":0,"cat":5,"basis":"imprint","apple":"1122978949"},{"n":"Ada","maker":"Ada Health GmbH","city":"Berlin","date":"2016-12-20","removed":null,"status":"store","rx":0,"cat":7,"basis":"imprint","apple":"1099986434"},{"n":"TK-App","maker":"Techniker Krankenkasse","city":"Hamburg","date":"2017-03-06","removed":null,"status":"store","rx":0,"cat":7,"basis":"imprint","apple":"1163694230"},{"n":"Doctolib","maker":"Doctolib GmbH","city":"Berlin","date":"2017-03-07","removed":null,"status":"store","rx":0,"cat":7,"basis":"imprint","apple":"925339063"},{"n":"Caspar Health","maker":"Goreha GmbH","city":"Berlin","date":"2017-04-28","removed":null,"status":"store","rx":0,"cat":7,"basis":"imprint","apple":"1222630969"},{"n":"Ovy","maker":"Ovy GmbH","city":"Hamburg","date":"2017-05-16","removed":null,"status":"store","rx":0,"cat":3,"basis":"imprint","apple":"1230124761"},{"n":"Balloon","maker":"Gruner + Jahr Deutschland GmbH","city":"Hamburg","date":"2017-08-17","removed":null,"status":"store","rx":0,"cat":0,"basis":"directory","apple":"1259131200"},{"n":"Kindernotfall-App","maker":"BARMER","city":"Berlin","date":"2017-09-05","removed":null,"status":"store","rx":0,"cat":7,"basis":"imprint","apple":"1271689367"},{"n":"Glimmer (Keleya)","maker":"Keleya Digital-Health Solutions GmbH","city":"Berlin","date":"2017-09-26","removed":null,"status":"store","rx":0,"cat":3,"basis":"imprint","apple":"1258470013"},{"n":"DAK App","maker":"DAK-Gesundheit","city":"Hamburg","date":"2018-06-21","removed":null,"status":"store","rx":0,"cat":7,"basis":"imprint","apple":"1333473784"},{"n":"LINDERA","maker":"Lindera GmbH","city":"Berlin","date":"2018-08-23","removed":null,"status":"store","rx":0,"cat":7,"basis":"imprint","apple":"1323766047"},{"n":"Meine AOK","maker":"AOK Mein Leben GbR","city":"Berlin","date":"2018-11-07","removed":null,"status":"store","rx":0,"cat":7,"basis":"proxy","apple":"1406830270"},{"n":"femSense","maker":"Steadysense GmbH","city":"Graz","date":"2019-03-11","removed":null,"status":"store","rx":0,"cat":3,"basis":"imprint","apple":"1373747509"},{"n":"TK-Doc","maker":"Techniker Krankenkasse","city":"Hamburg","date":"2019-06-06","removed":null,"status":"store","rx":0,"cat":7,"basis":"imprint","apple":"1435903815"},{"n":"116117.app","maker":"kv.digital GmbH","city":"Berlin","date":"2019-08-29","removed":null,"status":"store","rx":0,"cat":7,"basis":"imprint","apple":"1465237675"},{"n":"dermanostic","maker":"Dermanostic GmbH","city":"Solingen","date":"2020-04-17","removed":null,"status":"store","rx":0,"cat":7,"basis":"imprint","apple":"1504110923"},{"n":"Kalmeda","maker":"Pohl-Boskamp Digital Health GmbH","city":"Dägeling","date":"2020-09-25","removed":null,"status":"active","rx":1,"cat":9,"basis":"imprint","apple":null},{"n":"velibra","maker":"GAIA AG","city":"Hamburg","date":"2020-10-01","removed":null,"status":"active","rx":1,"cat":0,"basis":"imprint","apple":null},{"n":"ViViRA Rückenschmerzen","maker":"Vivira Health Lab GmbH","city":"München","date":"2020-10-22","removed":null,"status":"active","rx":1,"cat":1,"basis":"imprint","apple":null},{"n":"somnio","maker":"mementor DE GmbH","city":"Leipzig","date":"2020-10-22","removed":null,"status":"active","rx":1,"cat":0,"basis":"imprint","apple":null},{"n":"zanadio","maker":"Sidekick Health Germany GmbH","city":"Hamburg","date":"2020-10-22","removed":null,"status":"active","rx":1,"cat":2,"basis":"imprint","apple":null},{"n":"Invirto","maker":"Sympatient GmbH","city":"Hamburg","date":"2020-12-03","removed":null,"status":"active","rx":1,"cat":0,"basis":"imprint","apple":null},{"n":"elevida","maker":"GAIA AG","city":"Hamburg","date":"2020-12-15","removed":null,"status":"active","rx":1,"cat":4,"basis":"imprint","apple":null},{"n":"M-sense Migräne","maker":"Newsenselab GmbH","city":null,"date":"2020-12-16","removed":"2022-04-04","status":"retired","rx":1,"cat":4,"basis":null,"apple":null},{"n":"Selfapys Online-Kurs bei Depression","maker":"medigital GmbH","city":"Berlin","date":"2020-12-16","removed":null,"status":"active","rx":1,"cat":0,"basis":"proxy","apple":null},{"n":"Rehappy","maker":"Rehappy GmbH","city":"Aachen","date":"2020-12-29","removed":"2022-09-26","status":"retired","rx":1,"cat":5,"basis":"directory","apple":null},{"n":"AOK Mein Leben","maker":"AOK Mein Leben GbR","city":"Berlin","date":"2020-12-31","removed":null,"status":"store","rx":0,"cat":7,"basis":"proxy","apple":"1508277025"},{"n":"BARMER eCare","maker":"BARMER","city":"Berlin","date":"2020-12-31","removed":null,"status":"store","rx":0,"cat":7,"basis":"imprint","apple":"1509460198"},{"n":"deprexis","maker":"GAIA AG","city":"Hamburg","date":"2021-02-20","removed":null,"status":"active","rx":1,"cat":0,"basis":"imprint","apple":null},{"n":"nilo","maker":"Likenilo GmbH","city":"Berlin","date":"2021-02-26","removed":null,"status":"store","rx":0,"cat":0,"basis":"imprint","apple":"1554050561"},{"n":"Mika","maker":"Fosanis GmbH","city":"Berlin","date":"2021-03-25","removed":"2022-03-25","status":"retired","rx":1,"cat":6,"basis":"directory","apple":null},{"n":"Mindable: Panik & Agoraphobie","maker":"Mindable Health GmbH","city":"Berlin","date":"2021-04-29","removed":null,"status":"active","rx":1,"cat":0,"basis":"imprint","apple":null},{"n":"CANKADO PRO-React Onco","maker":"CANKADO GmbH","city":"München","date":"2021-05-03","removed":"2023-04-21","status":"retired","rx":1,"cat":6,"basis":"register","apple":null},{"n":"vorvida","maker":"GAIA AG","city":"Hamburg","date":"2021-05-06","removed":null,"status":"active","rx":1,"cat":0,"basis":"imprint","apple":null},{"n":"gesund.de","maker":"gesund.de GmbH & Co. KG","city":"München","date":"2021-06-14","removed":null,"status":"store","rx":0,"cat":8,"basis":"imprint","apple":"1554260352"},{"n":"Selfapys Online-Kurs bei Generalisierter Angststörung","maker":"medigital GmbH","city":"Berlin","date":"2021-06-19","removed":null,"status":"active","rx":1,"cat":0,"basis":"proxy","apple":null},{"n":"Selfapys Online-Kurs bei Panikstörung","maker":"medigital GmbH","city":"Berlin","date":"2021-06-19","removed":"2022-11-18","status":"retired","rx":1,"cat":0,"basis":"proxy","apple":null},{"n":"Das E-Rezept","maker":"gematik GmbH","city":"Berlin","date":"2021-06-29","removed":null,"status":"store","rx":0,"cat":8,"basis":"imprint","apple":"1511792179"},{"n":"NichtraucherHelden-App","maker":"Sanero Medical GmbH","city":"Stuttgart","date":"2021-07-03","removed":null,"status":"active","rx":1,"cat":0,"basis":"imprint","apple":null},{"n":"ESYSTA App & Portal","maker":"Emperra GmbH E-Health Technologies","city":"Potsdam","date":"2021-07-04","removed":"2022-10-04","status":"retired","rx":1,"cat":2,"basis":"directory","apple":null},{"n":"Mawendo","maker":"Mawendo GmbH","city":"Valley","date":"2021-08-09","removed":null,"status":"active","rx":1,"cat":1,"basis":"imprint","apple":null},{"n":"nora Notruf","maker":"Ministerium des Innern NRW","city":"Düsseldorf","date":"2021-09-25","removed":null,"status":"store","rx":0,"cat":7,"basis":"imprint","apple":"1585173934"},{"n":"Avi Medical","maker":"Avi Medical GmbH","city":"München","date":"2021-09-28","removed":null,"status":"store","rx":0,"cat":7,"basis":"imprint","apple":"1526797754"},{"n":"Oviva Direkt für Adipositas","maker":"Oviva AG (Zweigniederlassung Deutschland)","city":"Potsdam","date":"2021-10-03","removed":null,"status":"active","rx":1,"cat":2,"basis":"imprint","apple":null},{"n":"companion patella","maker":"PrehApp GmbH","city":"Erlangen","date":"2021-10-04","removed":null,"status":"active","rx":1,"cat":1,"basis":"directory","apple":null},{"n":"Novego: Depressionen bewältigen","maker":"IVPNetworks GmbH","city":"Hamburg","date":"2021-10-10","removed":null,"status":"active","rx":1,"cat":0,"basis":"imprint","apple":null},{"n":"HelloBetter Stress und Burnout","maker":"GET.ON Institut für Online Gesundheitstrainings GmbH","city":"Hamburg","date":"2021-10-18","removed":null,"status":"active","rx":1,"cat":0,"basis":"imprint","apple":null},{"n":"mea meineapotheke","maker":"Sanacorp Pharmahandel GmbH","city":"Planegg","date":"2021-11-17","removed":null,"status":"store","rx":0,"cat":8,"basis":"imprint","apple":"1588681378"},{"n":"iA.de","maker":"IhreApotheken GmbH","city":"Troisdorf","date":"2021-12-05","removed":null,"status":"store","rx":0,"cat":8,"basis":"imprint","apple":"1526461520"},{"n":"HelloBetter Diabetes","maker":"GET.ON Institut für Online Gesundheitstrainings GmbH","city":"Hamburg","date":"2021-12-11","removed":null,"status":"active","rx":1,"cat":2,"basis":"imprint","apple":null},{"n":"HelloBetter Chronische Schmerzen","maker":"GET.ON Institut für Online Gesundheitstrainings GmbH","city":"Hamburg","date":"2021-12-18","removed":null,"status":"active","rx":1,"cat":0,"basis":"imprint","apple":null},{"n":"Kranus Edera","maker":"Kranus Health GmbH","city":"München","date":"2021-12-18","removed":null,"status":"active","rx":1,"cat":3,"basis":"imprint","apple":null},{"n":"Cara Care für Reizdarm","maker":"HiDoc Technologies GmbH","city":"Hamburg","date":"2021-12-26","removed":null,"status":"active","rx":1,"cat":9,"basis":"imprint","apple":null},{"n":"HelloBetter Vaginismus Plus","maker":"GET.ON Institut für Online Gesundheitstrainings GmbH","city":"Hamburg","date":"2022-02-04","removed":null,"status":"active","rx":1,"cat":0,"basis":"imprint","apple":null},{"n":"neolexon Aphasie","maker":"Limedix GmbH","city":"München","date":"2022-02-06","removed":null,"status":"active","rx":1,"cat":4,"basis":"imprint","apple":null},{"n":"Meine Tinnitus App","maker":"BAYOOCARE GmbH","city":"Darmstadt","date":"2022-03-06","removed":null,"status":"active","rx":1,"cat":9,"basis":"imprint","apple":null},{"n":"HelloBetter Panik","maker":"GET.ON Institut für Online Gesundheitstrainings GmbH","city":"Hamburg","date":"2022-04-03","removed":null,"status":"active","rx":1,"cat":0,"basis":"imprint","apple":null},{"n":"Vitadio","maker":"Vitadio s.r.o.","city":"Prague","date":"2022-04-15","removed":null,"status":"active","rx":1,"cat":2,"basis":"imprint","apple":null},{"n":"PINK! Coach","maker":"PINK gegen Brustkrebs GmbH","city":"Hamburg","date":"2022-06-27","removed":null,"status":"active","rx":1,"cat":6,"basis":"imprint","apple":null},{"n":"optimune","maker":"GAIA AG","city":"Hamburg","date":"2022-07-14","removed":"2024-07-14","status":"retired","rx":1,"cat":6,"basis":"imprint","apple":null},{"n":"re.flex","maker":"Kineto Tech Rehab SRL","city":"Bucharest","date":"2022-09-29","removed":"2024-05-27","status":"retired","rx":1,"cat":1,"basis":"directory","apple":null},{"n":"Endo-App","maker":"Endo Health GmbH","city":"Chemnitz","date":"2022-10-09","removed":null,"status":"active","rx":1,"cat":3,"basis":"imprint","apple":null},{"n":"sinCephalea","maker":"Perfood GmbH","city":"Lübeck","date":"2022-10-10","removed":"2026-01-22","status":"retired","rx":1,"cat":4,"basis":"imprint","apple":null},{"n":"HelloBetter Schlafen","maker":"GET.ON Institut für Online Gesundheitstrainings GmbH","city":"Hamburg","date":"2022-12-18","removed":null,"status":"active","rx":1,"cat":0,"basis":"imprint","apple":null},{"n":"Kaia COPD","maker":"kaia health software GmbH","city":"München","date":"2022-12-26","removed":"2024-05-31","status":"retired","rx":1,"cat":9,"basis":"imprint","apple":null},{"n":"edupression.com","maker":"SOFY GmbH","city":"Klosterneuburg","date":"2022-12-26","removed":null,"status":"active","rx":1,"cat":0,"basis":"imprint","apple":null},{"n":"elona therapy Depression","maker":"Elona Health GmbH","city":"Düsseldorf","date":"2022-12-26","removed":null,"status":"active","rx":1,"cat":0,"basis":"imprint","apple":null},{"n":"Selfapys Online-Kurs bei Binge-Eating-Störung","maker":"medigital GmbH","city":"Berlin","date":"2023-01-05","removed":null,"status":"active","rx":1,"cat":0,"basis":"proxy","apple":null},{"n":"Selfapys Online-Kurs bei Bulimia Nervosa","maker":"medigital GmbH","city":"Berlin","date":"2023-01-05","removed":null,"status":"active","rx":1,"cat":0,"basis":"proxy","apple":null},{"n":"levidex","maker":"GAIA AG","city":"Hamburg","date":"2023-01-07","removed":null,"status":"active","rx":1,"cat":4,"basis":"imprint","apple":null},{"n":"Smoke Free","maker":"Smoke Free 23 GmbH","city":"München","date":"2023-01-29","removed":null,"status":"active","rx":1,"cat":0,"basis":"imprint","apple":null},{"n":"Kaia Rückenschmerzen","maker":"kaia health software GmbH","city":"München","date":"2023-02-03","removed":null,"status":"active","rx":1,"cat":1,"basis":"imprint","apple":null},{"n":"My7steps App","maker":"My7steps GmbH","city":"Wiesbaden","date":"2023-02-17","removed":null,"status":"active","rx":1,"cat":0,"basis":"imprint","apple":null},{"n":"priovi","maker":"GAIA AG","city":"Hamburg","date":"2023-03-05","removed":null,"status":"active","rx":1,"cat":0,"basis":"imprint","apple":null},{"n":"Novego: Ängste überwinden","maker":"IVPNetworks GmbH","city":"Hamburg","date":"2023-03-24","removed":null,"status":"active","rx":1,"cat":0,"basis":"imprint","apple":null},{"n":"Selfapys Online-Kurs bei chronischen Schmerzen","maker":"medigital GmbH","city":"Berlin","date":"2023-04-21","removed":"2025-05-28","status":"retired","rx":1,"cat":0,"basis":"proxy","apple":null},{"n":"SkinScreener","maker":"Medaia GmbH","city":"Graz","date":"2023-05-12","removed":null,"status":"store","rx":0,"cat":7,"basis":"imprint","apple":"6446895764"},{"n":"NeuroNation MED","maker":"Synaptikon GmbH","city":"Berlin","date":"2023-05-13","removed":null,"status":"active","rx":1,"cat":0,"basis":"imprint","apple":null},{"n":"ProHerz","maker":"ProCarement GmbH","city":"Forchheim","date":"2023-05-15","removed":null,"status":"active","rx":1,"cat":5,"basis":"imprint","apple":null},{"n":"mebix","maker":"Vision2B GmbH","city":"Erfurt","date":"2023-07-14","removed":"2025-07-14","status":"retired","rx":1,"cat":2,"basis":"imprint","apple":null},{"n":"Orthopy bei Knieverletzungen","maker":"Orthopy Health GmbH","city":"Hamburg","date":"2023-09-09","removed":"2025-09-09","status":"retired","rx":1,"cat":1,"basis":"imprint","apple":null},{"n":"Mindable: Soziale Phobie","maker":"Mindable Health GmbH","city":"Berlin","date":"2023-12-11","removed":null,"status":"active","rx":1,"cat":0,"basis":"imprint","apple":null},{"n":"Untire","maker":"Tired of Cancer B.V.","city":"Utrecht","date":"2023-12-25","removed":null,"status":"active","rx":1,"cat":6,"basis":"imprint","apple":null},{"n":"actensio","maker":"mementor DE GmbH","city":"Leipzig","date":"2023-12-30","removed":"2025-10-01","status":"retired","rx":1,"cat":5,"basis":"imprint","apple":null},{"n":"glucura Diabetestherapie","maker":"Perfood Laboratories GmbH","city":"Lübeck","date":"2024-01-11","removed":null,"status":"active","rx":1,"cat":2,"basis":"imprint","apple":null},{"n":"Vantis KHK und Herzinfarkt","maker":"Vantis GmbH","city":"München","date":"2024-01-19","removed":"2025-06-10","status":"retired","rx":1,"cat":5,"basis":"imprint","apple":null},{"n":"MindDoc Auf Rezept","maker":"MindDoc Health GmbH","city":"München","date":"2024-02-08","removed":"2025-06-25","status":"retired","rx":1,"cat":0,"basis":"directory","apple":null},{"n":"Una Health für Diabetes","maker":"Una Health GmbH","city":"Hamburg","date":"2024-02-09","removed":"2026-09-28","status":"retired","rx":1,"cat":2,"basis":"imprint","apple":null},{"n":"Kranus Lutera","maker":"Kranus Health GmbH","city":"München","date":"2024-04-14","removed":null,"status":"active","rx":1,"cat":3,"basis":"imprint","apple":null},{"n":"My Dose Coach","maker":"METEDA s.r.l.","city":"San Benedetto del Tronto","date":"2024-06-16","removed":"2025-01-10","status":"retired","rx":1,"cat":2,"basis":"directory","apple":null},{"n":"somnovia","maker":"GAIA AG","city":"Hamburg","date":"2024-10-28","removed":null,"status":"active","rx":1,"cat":0,"basis":"imprint","apple":null},{"n":"Uroletics","maker":"Rocketlane Medical Ventures GmbH","city":"Dresden","date":"2024-12-16","removed":"2026-03-23","status":"retired","rx":1,"cat":3,"basis":"imprint","apple":null},{"n":"companion shoulder","maker":"PrehApp GmbH","city":"Erlangen","date":"2024-12-27","removed":null,"status":"draft","rx":1,"cat":1,"basis":"directory","apple":null},{"n":"eCovery unterer Rücken","maker":"eCovery GmbH","city":"Leipzig","date":"2024-12-27","removed":null,"status":"active","rx":1,"cat":1,"basis":"imprint","apple":null},{"n":"elona explore","maker":"Elona Health GmbH","city":"Düsseldorf","date":"2025-02-18","removed":null,"status":"draft","rx":1,"cat":0,"basis":"imprint","apple":null},{"n":"ORIKO ADHS-Therapie","maker":"MiNDNET e-Health Solutions GmbH","city":null,"date":"2025-07-09","removed":null,"status":"draft","rx":1,"cat":0,"basis":null,"apple":null},{"n":"hiToco ADHS Elterntraining","maker":"medigital GmbH","city":"Berlin","date":"2025-07-16","removed":null,"status":"draft","rx":1,"cat":0,"basis":"proxy","apple":null},{"n":"attexis","maker":"GAIA AG","city":"Hamburg","date":"2025-08-06","removed":null,"status":"active","rx":1,"cat":0,"basis":"imprint","apple":null},{"n":"Kranus Mictera","maker":"Kranus Health GmbH","city":"München","date":"2025-10-27","removed":null,"status":"active","rx":1,"cat":3,"basis":"imprint","apple":null},{"n":"memodio","maker":"memodio GmbH","city":"Potsdam","date":"2025-12-27","removed":null,"status":"draft","rx":1,"cat":0,"basis":"imprint","apple":null},{"n":"Oviva Direkt Bluthochdruck","maker":"Oviva AG (Zweigniederlassung Deutschland)","city":"Potsdam","date":"2026-01-19","removed":null,"status":"draft","rx":1,"cat":5,"basis":"imprint","apple":null},{"n":"Vera-App für Wechseljahresbeschwerden","maker":"Endo Health GmbH","city":"Chemnitz","date":"2026-01-20","removed":null,"status":"draft","rx":1,"cat":3,"basis":"imprint","apple":null},{"n":"INKA","maker":"NEXTEC Medical GmbH","city":"Badenweiler","date":"2026-02-03","removed":null,"status":"draft","rx":1,"cat":3,"basis":"register","apple":null},{"n":"Axia","maker":"Applimeda GmbH","city":"Aachen","date":"2026-02-04","removed":null,"status":"active","rx":1,"cat":1,"basis":"imprint","apple":null},{"n":"isi PMS App","maker":"Endo Health GmbH","city":"Chemnitz","date":"2026-08-10","removed":null,"status":"draft","rx":1,"cat":3,"basis":"imprint","apple":null},{"n":"Frieda Menova","maker":"Frieda Health GmbH","city":"Hamburg","date":"2026-09-07","removed":null,"status":"draft","rx":1,"cat":3,"basis":"imprint","apple":null},{"n":"ACTICORE1","maker":"ACTICORE AG","city":"Basel","date":"2026-09-16","removed":null,"status":"draft","rx":1,"cat":3,"basis":"register","apple":null},{"n":"Pia-App bei Regelschmerzen","maker":"Endo Health GmbH","city":"Chemnitz","date":"2026-09-23","removed":null,"status":"draft","rx":1,"cat":3,"basis":"imprint","apple":null}]};
+
+const T = {
+  de: {
+    title: 'Deutschlands Gesundheits-Apps',
+    sub: 'Wer sie anbietet, wo die Anbieter sitzen und wann die Apps dazukamen. Stand 30.11.2026.',
+    search: 'App, Anbieter oder Stadt suchen', types: ['Alle', 'Auf Rezept (DiGA)', 'Weitere'], showGone: 'Gestrichene DiGA zeigen',
+    legendRx: 'Goldrahmen: auf Rezept', legendArea: 'Farbe: Bereich', legendGone: 'gestrichen',
+    topCities: 'Städte mit den meisten verfügbaren Apps', apps: 'Apps', app: 'App', inCity: 'in', allApps: 'Neueste zuerst', allCities: 'Alle Städte zeigen',
+    nothing: 'Keine App passt zu diesen Filtern. Setze die Suche oder die Filter zurück.',
+    counts: (rx, other, gone) => `${rx} auf Rezept` + (gone ? ` (davon ${gone} gestrichen)` : '') + `, ${other} weitere`,
+    cats: ['Psyche', 'Muskeln & Gelenke', 'Ernährung, Fitness & Stoffwechsel', 'Frauengesundheit & Urologie', 'Gehirn & Nerven', 'Herz', 'Krebs', 'Ärzte & Kassen', 'Apotheke', 'Weitere Erkrankungen'],
+    maker: 'Anbieter', city: 'Standort', listed: 'Gelistet seit', released: 'Erstes Release', status: 'Status', removed: 'Gestrichen am',
+    st: { active: 'dauerhaft gelistet', draft: 'vorläufig gelistet', retired: 'gestrichen', store: 'im App Store' },
+    rx: 'Auf Rezept (DiGA)', other: 'Weitere Gesundheits-App', source: 'Standort laut',
+    basis: { imprint: 'Impressum', register: 'Registereintrag', directory: 'Firmenverzeichnis', proxy: 'verbundener Organisation', none: 'nicht bestätigt' },
+    noSeat: 'ohne bestätigten Sitz', offMap: 'liegt außerhalb der Karte', store: 'Im App Store ansehen', dir: 'Zum DiGA-Verzeichnis des BfArM',
+    close: 'Schließen', loading: 'Karte wird aufgebaut …', noMap: 'Die 3D-Karte kann hier nicht angezeigt werden. Liste und Suche funktionieren weiter.', tilt: 'Zwischen 3D und Draufsicht wechseln', hint: 'Ziehen: drehen · Scrollen: zoomen · Rechte Maustaste: verschieben', hintTouch: 'Wischen: drehen · Zwei Finger: zoomen und verschieben', mapLabel: '3D-Karte. Pfeiltasten drehen, Plus und Minus zoomen.', play: 'Zeitverlauf abspielen', pause: 'Anhalten', zin: 'Vergrößern', zout: 'Verkleinern', zfit: 'Ganze Karte', slider: 'Monat', start: 'ab 2020 auf Rezept',
+    about: 'Quellen und Hinweise',
+    aboutText: [
+      'Unabhängiges Projekt, keine Werbung und keine Verbindung zum BfArM oder zu den genannten Anbietern. Namen und Icons gehören ihren Inhabern.',
+      'DiGA (82 Einträge): <a href="https://diga.bfarm.de/de/verzeichnis" target="_blank" rel="noopener">Verzeichnis des BfArM</a>, gelesen am 30.11.2026. Es zählt das Listungsdatum.',
+      'Weitere Apps (44): eine eigene Auswahl bekannter Gesundheits-Apps, nicht vollständig. Es zählt das erste Release des aktuellen Eintrags im Apple App Store. Ob eine dieser Apps eingestellt wurde, ist nicht geprüft.',
+      'Standorte sind die heutigen Firmenadressen, teils aus Firmenverzeichnissen oder über verbundene Organisationen. Die Bereiche sind teils selbst zugeordnet.',
+      'Relief: Terrain Tiles (Mapzen, AWS Open Data). Grenzen: Natural Earth. Höhen sind überzeichnet.',
+      'Die Seite liegt bei GitHub Pages. Besuche werden mit <a href="https://www.goatcounter.com/help/privacy" target="_blank" rel="noopener">GoatCounter</a> ohne Cookies gezählt.',
+      'Fehlt eine App oder stimmt etwas nicht? Schreib es in die Kommentare unter dem LinkedIn-Post.'
+    ]
+  },
+  en: {
+    title: 'Germany’s health apps',
+    sub: 'Who makes them, where those companies sit and when the apps arrived. As of 30 Nov 2026.',
+    search: 'Search app, maker or city', types: ['All', 'On prescription (DiGA)', 'Others'], showGone: 'Show removed DiGA',
+    legendRx: 'Gold frame: prescription', legendArea: 'Colour: area', legendGone: 'removed',
+    topCities: 'Cities with the most available apps', apps: 'apps', app: 'app', inCity: 'in', allApps: 'Newest first', allCities: 'Show all cities',
+    nothing: 'No app matches these filters. Clear the search or the filters.',
+    counts: (rx, other, gone) => `${rx} on prescription` + (gone ? ` (${gone} since removed)` : '') + `, ${other} others`,
+    cats: ['Mind', 'Muscles & joints', 'Food, fitness & metabolism', 'Women’s health & urology', 'Brain & nerves', 'Heart', 'Cancer', 'Doctors & insurers', 'Pharmacy', 'Other conditions'],
+    maker: 'Maker', city: 'Location', listed: 'Listed since', released: 'First release', status: 'Status', removed: 'Removed on',
+    st: { active: 'permanently listed', draft: 'provisionally listed', retired: 'removed', store: 'in the App Store' },
+    rx: 'On prescription (DiGA)', other: 'Other health app', source: 'Location from',
+    basis: { imprint: 'legal notice', register: 'register entry', directory: 'company directory', proxy: 'a related organisation', none: 'not confirmed' },
+    noSeat: 'no confirmed seat', offMap: 'lies outside the map', store: 'View in the App Store', dir: 'Open the BfArM DiGA directory',
+    close: 'Close', loading: 'Building the map …', noMap: 'The 3D map cannot be shown here. The list and search still work.', tilt: 'Switch between 3D and top view', hint: 'Drag: rotate · Scroll: zoom · Right-drag: move', hintTouch: 'Swipe: rotate · Two fingers: zoom and move', mapLabel: '3D map. Arrow keys rotate, plus and minus zoom.', play: 'Play the timeline', pause: 'Pause', zin: 'Zoom in', zout: 'Zoom out', zfit: 'Whole map', slider: 'Month', start: '2020: prescriptions',
+    about: 'Sources and notes',
+    aboutText: [
+      'An independent project. Not advertising, and not connected to BfArM or any of the makers. Names and icons belong to their owners.',
+      'DiGA (82 entries): <a href="https://diga.bfarm.de/de/verzeichnis" target="_blank" rel="noopener">BfArM directory</a>, read on 30 Nov 2026. The date is the listing date.',
+      'Other apps (44): a hand-picked selection of well-known health apps, not complete. The date is the first release of the current listing in Apple’s App Store. Whether any of these were discontinued has not been checked.',
+      'Locations are current company addresses, some from company directories or related organisations. Some areas were assigned by hand.',
+      'Relief: Terrain Tiles (Mapzen, AWS Open Data). Borders: Natural Earth. Heights are exaggerated.',
+      'This page is hosted on GitHub Pages. Visits are counted with <a href="https://www.goatcounter.com/help/privacy" target="_blank" rel="noopener">GoatCounter</a>, without cookies.',
+      'Is an app missing or something wrong? Say so in the comments under the LinkedIn post.'
+    ]
+  }
+};
+const CITY_DE = { Prague: 'Prag', Vienna: 'Wien', Bucharest: 'Bukarest' };
+
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+
+const apps = DATA.apps, [LON0, LON1, LAT0, LAT1] = DATA.bbox, [MW, MH] = DATA.size;
+const monthOf = (d) => (+d.slice(0, 4) - 2009) * 12 + (+d.slice(5, 7) - 1);
+const M0 = monthOf(apps[0].date), M1 = monthOf(DATA.asOf);
+apps.forEach((a, i) => { a.id = i; a.m = monthOf(a.date); a.rm = a.removed ? monthOf(a.removed) : Infinity; });
+
+const state = { lang: store.get('lang') === 'en' ? 'en' : 'de', type: 0, cats: new Set(), gone: true, q: '', month: M1, city: null, sel: null };
+const L = () => T[state.lang];
+const cityName = (c) => !c ? L().noSeat : state.lang === 'de' ? (CITY_DE[c] || c) : c;
+const fmtDate = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString(state.lang === 'de' ? 'de-DE' : 'en-GB', { day: '2-digit', month: state.lang === 'de' ? '2-digit' : 'short', year: 'numeric', timeZone: 'UTC' });
+const fmtMonth = (m, short) => new Date(Date.UTC(2009 + Math.floor(m / 12), m % 12, 15)).toLocaleDateString(state.lang === 'de' ? 'de-DE' : 'en-GB', { month: short ? 'short' : 'long', year: 'numeric', timeZone: 'UTC' });
+
+/* what each filter lets through */
+const passFilters = (a) => (state.type === 0 || (state.type === 1) === !!a.rx) && (!state.cats.size || state.cats.has(a.cat)) && (state.gone || !a.removed);
+const passTime = (a) => a.m <= state.month;
+const isGone = (a) => a.rm <= state.month;
+const fold = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const passQuery = (a) => !state.q || fold([a.n, a.maker, a.city || '', cityName(a.city)].join(' ')).includes(fold(state.q));
+
+/* sprite icon */
+const icon = (a) => { const s = el('span', 'ic'); s.style.setProperty('--x', a.id % 12); s.style.setProperty('--y', Math.floor(a.id / 12)); return s; };
+
+/* ---- 3D map: a relief slab on a wooden table, every app a tile standing on its maker's city -------------------- */
+const stage = $('stage'), labelBox = $('labels');
+const KX = Math.cos(51.2 * Math.PI / 180), WW = (LON1 - LON0) * KX, WH = LAT1 - LAT0, HS = .95;
+const X = (lon) => (lon - (LON0 + LON1) / 2) * KX, Z = (lat) => -(lat - (LAT0 + LAT1) / 2);
+const S = .25, TH = .062, PITCH = .272, DEG = Math.PI / 180;
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const out = (x) => 1 - Math.pow(1 - clamp(x), 3);
+const back = (x) => { x = clamp(x) - 1; return 1 + 2.4 * x * x * x + 1.4 * x * x; };
+const lerp = (a, b, t) => a + (b - a) * t;
+/* two makers sit outside the map: shown at its edge */
+const EDGE = { Bucharest: { lon: 17.7, lat: 46.35 }, 'San Benedetto del Tronto': { lon: 13.4, lat: 45.9 } };
+const offMap = (c) => !!EDGE[c];
+const spot = (c) => { const v = EDGE[c] || DATA.cities[c]; return [X(v.lon), Z(v.lat)]; };
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const touchy = matchMedia('(pointer: coarse)').matches;
+const clock = () => performance.now() / 1000;
+
+/* one record per tile; the 3D scene reads these, so filters work before and without WebGL */
+const tiles = apps.map((a, i) => a.city ? { a, i, x: 0, z: 0, tx: 0, tz: 0, on: false, gone: false, dim: false, sel: false, born: 0, hero: false, yaw: (((i * 73) % 17) - 8) * .006 } : null);
+const slots = [];
+for (let i = -14; i <= 14; i++) for (let j = -14; j <= 14; j++) { const x = PITCH * (i + j * .5), z = PITCH * j * .8660254; slots.push([x, z, Math.hypot(x, z) + .0004 * Math.atan2(z, x)]); }
+slots.sort((p, q) => p[2] - q[2]);
+let laidOut = false, introDone = false, dirty = true;
+/* a honeycomb spiral around each city: cities with most apps first, a tile takes the nearest free spot */
+function layout() {
+  const groups = new Map();
+  apps.forEach((a) => { if (a.city && passFilters(a)) { if (!groups.has(a.city)) groups.set(a.city, []); groups.get(a.city).push(a); } });
+  const placed = [];
+  for (const [c, list] of [...groups].sort((p, q) => q[1].length - p[1].length || p[0].localeCompare(q[0]))) {
+    const [cx, cz] = spot(c);
+    for (const a of list) {
+      const s = slots.find(([dx, dz]) => placed.every((q) => Math.hypot(cx + dx - q[0], cz + dz - q[1]) > PITCH * .97)) || [0, 0];
+      const t = tiles[a.id]; t.tx = cx + s[0]; t.tz = cz + s[1]; placed.push([t.tx, t.tz]);
+      if (!laidOut || !t.on) { t.x = t.tx; t.z = t.tz; }
+    }
+  }
+  laidOut = true; dirty = true;
+}
+function paintTiles() {
+  const now = clock(); let fresh = 0;
+  tiles.forEach((t, i) => {
+    if (!t) return;
+    const a = apps[i], on = passFilters(a) && passTime(a);
+    if (on && !t.on) {
+      t.x = t.tx; t.z = t.tz; t.hero = introDone;
+      t.born = calm ? -9 : introDone ? now + fresh++ * .06 : now + .25 + (a.m - M0) / (M1 - M0) * 2.4 + (i % 7) * .03;
+    }
+    t.on = on; t.gone = on && isGone(a); t.dim = on && (!passQuery(a) || (!!state.city && a.city !== state.city)); t.sel = state.sel === i;
+  });
+  dirty = true;
+}
+
+/* ---- camera ---- */
+const home = { tx: X(10.45), tz: Z(50.8), d: 15, el: 50 * DEG, az: -12 * DEG };
+const goal = { ...home }, cur = { ...home, el: calm ? home.el : 86 * DEG, az: calm ? home.az : 0, d: calm ? home.d : 19 };
+let touched = false, camera = null, ease = 2.4;
+const aim = (c, v) => {
+  c.position.set(v.tx + v.d * Math.cos(v.el) * Math.sin(v.az), .2 + v.d * Math.sin(v.el), v.tz + v.d * Math.cos(v.el) * Math.cos(v.az));
+  c.lookAt(v.tx, .2, v.tz); c.updateMatrixWorld();
+};
+function interact() { if (!touched) { touched = true; $('hint').hidden = true; } ease = 11; dirty = true; }
+function keep() {
+  goal.tx = clamp(goal.tx, -WW / 2, WW / 2); goal.tz = clamp(goal.tz, -WH / 2, WH / 2);
+  goal.el = clamp(goal.el, 22 * DEG, 89 * DEG); goal.d = clamp(goal.d, 2.4, home.d * 1.5);
+}
+const rotate = (dx, dy) => { goal.az -= dx * .006; goal.el += dy * .005; keep(); interact(); };
+function pan(dx, dy) {
+  const k = goal.d * .536 / Math.max(200, stage.clientHeight), s = Math.sin(goal.az), c = Math.cos(goal.az), f = dy / Math.max(.4, Math.sin(goal.el));
+  goal.tx -= (c * dx + s * f) * k; goal.tz -= (-s * dx + c * f) * k; keep(); interact();
+}
+let ground = () => null;
+function zoomBy(factor, px, py) {
+  const before = goal.d; goal.d *= factor; keep();
+  const p = px == null ? null : ground(px, py);
+  if (p) { const k = 1 - goal.d / before; goal.tx += (p.x - goal.tx) * k; goal.tz += (p.z - goal.tz) * k; keep(); }
+  interact();
+}
+function fitView() {
+  Object.assign(goal, home); ease = 5; dirty = true; tiltLabel();
+}
+function centreOn(city) {
+  const [x, z] = spot(city);
+  goal.tx = x; goal.tz = z + .05; goal.d = Math.min(goal.d, home.d * .42); keep(); ease = 4.5; touched = true; $('hint').hidden = true; dirty = true;
+}
+const tiltLabel = () => { $('tilt').textContent = goal.el > 80 * DEG ? '3D' : '2D'; };
+
+/* ---- input ---- */
+const pointers = new Map(); let moved = 0, hovered = null;
+let pick = () => null;
+const local = (e) => { const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+const onUi = (e) => e.target.closest('.card, .zoom, .label');
+stage.addEventListener('pointerdown', (e) => { if (onUi(e)) return; pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, pan: e.button === 2 || e.button === 1 || e.shiftKey || e.ctrlKey }); if (pointers.size === 1) moved = 0; });
+window.addEventListener('pointermove', (e) => {
+  const p = pointers.get(e.pointerId); if (!p) return;
+  const old = [...pointers.values()].map((q) => ({ ...q }));
+  const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; moved += Math.abs(dx) + Math.abs(dy);
+  if (moved <= 5) return;
+  stage.classList.add('drag'); $('tip').hidden = true;
+  if (pointers.size === 1) { p.pan ? pan(dx, dy) : rotate(dx, dy); }
+  else if (pointers.size === 2) {
+    const now = [...pointers.values()], span = (v) => Math.hypot(v[0].x - v[1].x, v[0].y - v[1].y), turn = (v) => Math.atan2(v[1].y - v[0].y, v[1].x - v[0].x);
+    const r = stage.getBoundingClientRect(), mx = (now[0].x + now[1].x) / 2, my = (now[0].y + now[1].y) / 2;
+    if (span(now) > 0 && span(old) > 0) zoomBy(span(old) / span(now), mx - r.left, my - r.top);
+    let da = turn(now) - turn(old); if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI;
+    goal.az += da;
+    pan(mx - (old[0].x + old[1].x) / 2, my - (old[0].y + old[1].y) / 2);
+  }
+});
+const lift = (e) => { pointers.delete(e.pointerId); if (!pointers.size) { stage.classList.remove('drag'); tiltLabel(); } };
+window.addEventListener('pointerup', lift); window.addEventListener('pointercancel', lift);
+stage.addEventListener('contextmenu', (e) => { if (!e.target.closest('.card')) e.preventDefault(); });
+stage.addEventListener('wheel', (e) => {
+  if (e.target.closest('.card')) return;
+  e.preventDefault(); const [x, y] = local(e); zoomBy(Math.exp(e.deltaY * (e.deltaMode ? .04 : .0012)), x, y);
+}, { passive: false });
+stage.addEventListener('click', (e) => {
+  if (onUi(e) || moved > 5) return;
+  const t = pick(...local(e));
+  if (t) select(t.i); else if (state.sel !== null || state.city) { state.sel = null; state.city = null; update(); }
+});
+stage.addEventListener('dblclick', (e) => { if (onUi(e)) return; const [x, y] = local(e); zoomBy(.6, x, y); });
+stage.addEventListener('pointermove', (e) => {
+  if (e.pointerType === 'touch' || pointers.size) return;
+  const t = onUi(e) ? null : pick(...local(e)), tip = $('tip');
+  if (t !== hovered) { hovered = t; dirty = true; }
+  stage.classList.toggle('point', !!t);
+  if (!t) { tip.hidden = true; return; }
+  tip.replaceChildren(el('b', '', t.a.n), el('span', '', t.a.maker + ' · ' + cityName(t.a.city))); tip.hidden = false;
+  const [x, y] = local(e);
+  tip.style.left = clamp(x - tip.offsetWidth / 2, 6, stage.clientWidth - tip.offsetWidth - 6) + 'px';
+  tip.style.top = (y - tip.offsetHeight - 18 < 6 ? y + 20 : y - tip.offsetHeight - 18) + 'px';
+});
+stage.addEventListener('pointerleave', () => { hovered = null; $('tip').hidden = true; dirty = true; });
+stage.addEventListener('keydown', (e) => {
+  if (e.target !== stage) return;
+  const act = { ArrowLeft: () => rotate(-30, 0), ArrowRight: () => rotate(30, 0), ArrowUp: () => rotate(0, 24), ArrowDown: () => rotate(0, -24), '+': () => zoomBy(.75), '=': () => zoomBy(.75), '-': () => zoomBy(1 / .75) }[e.key];
+  if (act) { e.preventDefault(); act(); tiltLabel(); }
+});
+$('zin').addEventListener('click', () => zoomBy(.68));
+$('zout').addEventListener('click', () => zoomBy(1 / .68));
+$('zfit').addEventListener('click', () => { state.city = null; state.sel = null; fitView(); update(); });
+$('tilt').addEventListener('click', () => {
+  const top = goal.el > 80 * DEG;
+  goal.el = top ? home.el : 89 * DEG; goal.az = top ? home.az : 0; interact(); ease = 5; tiltLabel();
+});
+
+/* ---- scene ---- */
+const loadImage = (url) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('missing ' + url)); i.src = url; });
+function noMap(err) { console.warn(err); $('loading').dataset.t = 'noMap'; $('loading').textContent = L().noMap; $('loading').hidden = false; }
+async function boot() {
+  try {
+    const [THREE, relief, sprite, hmap] = await Promise.all([
+      import('./vendor/three.module.min.js'), loadImage('map.jpg'), loadImage('icons.jpg'), loadImage('height.png')]);
+    scene3d(THREE, relief, sprite, hmap);
+  } catch (err) { noMap(err); }
+}
+function scene3d(THREE, relief, sprite, hmap) {
+  const small = Math.min(innerWidth, innerHeight) < 700;
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, small ? 1.75 : 2));
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  stage.prepend(renderer.domElement); renderer.domElement.setAttribute('aria-hidden', 'true');
+  const scene = new THREE.Scene(); scene.background = new THREE.Color('#241C14'); scene.fog = new THREE.Fog('#241C14', 30, 56);
+  camera = new THREE.PerspectiveCamera(30, 1, .2, 120);
+  scene.add(new THREE.HemisphereLight(0xfff6ea, 0x8a6a4a, 1.75));
+  const key = new THREE.DirectionalLight(0xffe9cc, 2.1); key.position.set(-7.5, 10.5, -3.5); key.castShadow = true;
+  key.shadow.mapSize.set(small ? 1024 : 2048, small ? 1024 : 2048); Object.assign(key.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 34 }); key.shadow.bias = -.0005; key.shadow.normalBias = .012;
+  scene.add(key);
+  const fill = new THREE.DirectionalLight(0xbfd4ff, .5); fill.position.set(8, 5, 6); scene.add(fill);
+  const aniso = renderer.capabilities.getMaxAnisotropy();
+  const texOf = (img) => { const t = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, aniso); t.needsUpdate = true; return t; };
+
+  /* terrain: heights come as a PNG, high byte in red and low byte in green */
+  const hc = document.createElement('canvas'); hc.width = hmap.width; hc.height = hmap.height;
+  const hg = hc.getContext('2d', { willReadFrequently: true }); hg.drawImage(hmap, 0, 0);
+  const px = hg.getImageData(0, 0, hc.width, hc.height).data, GW = hc.width, GH = hc.height;
+  const g = (a, b) => { const k = (b * GW + a) * 4; return (px[k] * 256 + px[k + 1]) / 65535 * HS; };
+  const hAt = (x, z) => {
+    const u = clamp((x + WW / 2) / WW) * (GW - 1), v = clamp((z + WH / 2) / WH) * (GH - 1), i = Math.min(GW - 2, Math.floor(u)), j = Math.min(GH - 2, Math.floor(v)), fx = u - i, fy = v - j;
+    return lerp(lerp(g(i, j), g(i + 1, j), fx), lerp(g(i, j + 1), g(i + 1, j + 1), fx), fy);
+  };
+  {
+    const geo = new THREE.PlaneGeometry(WW, WH, small ? 200 : 319, small ? 219 : 349).rotateX(-Math.PI / 2);
+    const p = geo.attributes.position; for (let k = 0; k < p.count; k++) p.setY(k, hAt(p.getX(k), p.getZ(k)));
+    geo.computeVertexNormals();
+    const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: texOf(relief), roughness: .82, metalness: 0 }));
+    mesh.receiveShadow = true; scene.add(mesh);
+  }
+  const wood = (base, dark, seed, w, h) => {
+    let s = seed; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    const c = document.createElement('canvas'); c.width = w; c.height = h; const q = c.getContext('2d');
+    q.fillStyle = base; q.fillRect(0, 0, w, h);
+    for (let i = 0; i < 900; i++) {
+      const y = r() * h, amp = 2 + r() * 10, ph = r() * 6.28, f = .002 + r() * .006;
+      q.strokeStyle = dark; q.globalAlpha = .03 + r() * .16; q.lineWidth = .6 + r() * 2.6; q.beginPath();
+      for (let x = 0; x <= w; x += 12) { const yy = y + amp * Math.sin(x * f + ph) + amp * .4 * Math.sin(x * f * 3.1 + ph * 2); x ? q.lineTo(x, yy) : q.moveTo(x, yy); }
+      q.stroke();
+    }
+    q.globalAlpha = 1;
+    for (let k = 0; k <= 4; k++) { q.fillStyle = 'rgba(40,22,8,.28)'; q.fillRect(0, k * h / 4 - 1, w, 2.5); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = Math.min(8, aniso); return t;
+  };
+  {
+    const frameTex = wood('#4A2E1B', '#1E0F06', 11, 1024, 128); frameTex.repeat.set(2, 1);
+    const frameMat = new THREE.MeshStandardMaterial({ map: frameTex, roughness: .4 });
+    const T = .3, top = .2, hgt = top + .4;
+    const bar = (w, d, x, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, hgt, d), frameMat); m.position.set(x, top - hgt / 2, z); m.castShadow = m.receiveShadow = true; scene.add(m); };
+    bar(WW + 2 * T, T, 0, -WH / 2 - T / 2); bar(WW + 2 * T, T, 0, WH / 2 + T / 2); bar(T, WH, -WW / 2 - T / 2, 0); bar(T, WH, WW / 2 + T / 2, 0);
+    const tableTex = wood('#B98E62', '#5E3B1E', 5, 2048, 1024); tableTex.repeat.set(2.4, 4.2);
+    const table = new THREE.Mesh(new THREE.PlaneGeometry(70, 60).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: tableTex, roughness: .5 }));
+    table.position.y = -.41; table.receiveShadow = true; scene.add(table);
+  }
+
+  /* tiles */
+  const RAD = .06, faceSize = S * .76;
+  const rounded = (s, r) => { const sh = new THREE.Shape(), a = -s / 2; sh.moveTo(a + r, a); sh.lineTo(-a - r, a); sh.quadraticCurveTo(-a, a, -a, a + r); sh.lineTo(-a, -a - r); sh.quadraticCurveTo(-a, -a, -a - r, -a); sh.lineTo(a + r, -a); sh.quadraticCurveTo(a, -a, a, -a - r); sh.lineTo(a, a + r); sh.quadraticCurveTo(a, a, a + r, a); return sh; };
+  const bodyGeo = new THREE.ExtrudeGeometry(rounded(S - .012, RAD), { depth: TH - .012, bevelEnabled: true, bevelThickness: .006, bevelSize: .006, bevelSegments: 2, curveSegments: 6 });
+  bodyGeo.rotateX(-Math.PI / 2); bodyGeo.translate(0, -(TH - .012) / 2, 0);
+  const goldShape = rounded(S * .92, RAD * .9); goldShape.holes.push(new THREE.Path(rounded(faceSize * .995, RAD * .8).getPoints(8)));
+  const goldGeo = new THREE.ShapeGeometry(goldShape, 8).rotateX(-Math.PI / 2);
+  const goldMat = new THREE.MeshStandardMaterial({ color: '#FFC733', emissive: '#B07800', emissiveIntensity: .6, metalness: .35, roughness: .3 });
+  const icons = texOf(sprite);
+  const grey = (mat) => { mat.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.299, .587, .114))), vec3(.35), .35);'); }; mat.customProgramCacheKey = () => 'grey'; return mat; };
+  const faceMat = new THREE.MeshBasicMaterial({ map: icons, toneMapped: false });
+  const faceGrey = grey(new THREE.MeshBasicMaterial({ map: icons, toneMapped: false }));
+  const faceDim = new THREE.MeshBasicMaterial({ map: icons, transparent: true, opacity: .22, depthWrite: false });
+  const bodyMats = DATA.cats.map((c) => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: .22, roughness: .28 }));
+  const bodyGrey = new THREE.MeshStandardMaterial({ color: '#A9A6B2', roughness: .5 });
+  const bodyDim = new THREE.MeshStandardMaterial({ color: '#FFFFFF', transparent: true, opacity: .14, depthWrite: false });
+  const gradient = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')); return new THREE.CanvasTexture(c); };
+  const radial = gradient(128, 128, (q) => { const r = q.createRadialGradient(64, 64, 4, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.45, 'rgba(255,255,255,.7)'); r.addColorStop(1, 'rgba(255,255,255,0)'); q.fillStyle = r; q.fillRect(0, 0, 128, 128); });
+  const upward = gradient(4, 128, (q) => { const r = q.createLinearGradient(0, 128, 0, 0); r.addColorStop(0, 'rgba(255,255,255,.95)'); r.addColorStop(1, 'rgba(255,255,255,0)'); q.fillStyle = r; q.fillRect(0, 0, 4, 128); });
+  const poolGeo = new THREE.PlaneGeometry(S * 2, S * 2).rotateX(-Math.PI / 2);
+  const poolMats = DATA.cats.map((c) => new THREE.MeshBasicMaterial({ color: c, map: radial, transparent: true, opacity: .55, depthWrite: false }));
+  const beamGeo = new THREE.CylinderGeometry(S * .34, S * .5, 1.4, 20, 1, true); beamGeo.translate(0, .7, 0);
+  const ringGeo = new THREE.RingGeometry(.8, 1, 48).rotateX(-Math.PI / 2);
+  const selRing = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: '#FFFFFF', transparent: true, depthWrite: false, depthTest: false })); selRing.visible = false; selRing.renderOrder = 5; scene.add(selRing);
+  for (const t of tiles) {
+    if (!t) continue;
+    const i = t.i, col = i % 12, row = Math.floor(i / 12);
+    const faceGeo = new THREE.ShapeGeometry(rounded(faceSize, RAD * .8), 8), p = faceGeo.attributes.position, uv = faceGeo.attributes.uv;
+    for (let k = 0; k < p.count; k++) uv.setXY(k, (col + .008 + .984 * (p.getX(k) / faceSize + .5)) / 12, 1 - (row + 1 - .008 - .984 * (p.getY(k) / faceSize + .5)) / 11);
+    faceGeo.rotateX(-Math.PI / 2);
+    const group = new THREE.Group(); scene.add(group);
+    const body = new THREE.Mesh(bodyGeo, bodyMats[t.a.cat]); body.castShadow = true; group.add(body);
+    const face = new THREE.Mesh(faceGeo, faceMat); face.position.y = TH / 2 + .0015; group.add(face);
+    let gold = null; if (t.a.rx) { gold = new THREE.Mesh(goldGeo, goldMat); gold.position.y = TH / 2 + .0022; group.add(gold); }
+    const pool = new THREE.Mesh(poolGeo, poolMats[t.a.cat]); pool.renderOrder = 1; scene.add(pool);
+    const colour = DATA.cats[t.a.cat];
+    const beam = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color: colour, map: upward, transparent: true, depthWrite: false, side: THREE.DoubleSide })); beam.renderOrder = 3; beam.visible = false; scene.add(beam);
+    const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: colour, transparent: true, depthWrite: false, depthTest: false })); ring.visible = false; ring.renderOrder = 4; scene.add(ring);
+    Object.assign(t, { group, body, face, gold, pool, beam, ring, grow: 1, atX: NaN, atZ: NaN, y: 0 });
+  }
+
+  /* screen positions, picking and the point on the map under the cursor */
+  const v = new THREE.Vector3(), ray = new THREE.Raycaster(), floor = new THREE.Plane(new THREE.Vector3(0, 1, 0), -.2), ndc = new THREE.Vector2();
+  const project = (x, y, z, c = camera) => { v.set(x, y, z).project(c); return [(v.x + 1) / 2 * stage.clientWidth, (1 - v.y) / 2 * stage.clientHeight, v.z]; };
+  ground = (x, y) => { ndc.set(x / stage.clientWidth * 2 - 1, 1 - y / stage.clientHeight * 2); ray.setFromCamera(ndc, camera); const hit = new THREE.Vector3(); return ray.ray.intersectPlane(floor, hit) ? hit : null; };
+  const screenSize = (t) => t.group.scale.x * S * stage.clientHeight / (.536 * camera.position.distanceTo(t.group.position));
+  pick = (x, y) => {
+    let best = null, score = Infinity;
+    for (const t of tiles) {
+      if (!t || !t.on || !t.group.visible) continue;
+      const [sx, sy] = project(t.group.position.x, t.group.position.y, t.group.position.z), reach = Math.max(screenSize(t) * .6, touchy ? 16 : 9), d = Math.hypot(sx - x, sy - y);
+      if (d <= reach && d / reach + (t.dim ? 1 : 0) < score) { best = t; score = d / reach + (t.dim ? 1 : 0); }
+    }
+    return best;
+  };
+
+  /* city labels sit above their cluster on screen; larger cities win the space */
+  const labels = new Map();
+  function placeLabels() {
+    const groups = new Map(), W = stage.clientWidth, H = stage.clientHeight;
+    for (const t of tiles) { if (!t || !t.on || !t.group.visible) continue; if (!groups.has(t.a.city)) groups.set(t.a.city, []); groups.get(t.a.city).push(t); }
+    const taken = [], live = new Set(), close = cur.d < home.d * .55;
+    for (const [c, list] of [...groups].sort((p, q) => (q[0] === state.city) - (p[0] === state.city) || q[1].length - p[1].length || p[0].localeCompare(q[0]))) {
+      if (list.length < (close ? 1 : W < 600 ? 8 : 3) && c !== state.city) continue;
+      let x = 0, top = Infinity;
+      for (const t of list) { const [sx, sy] = project(t.group.position.x, t.group.position.y, t.group.position.z); x += sx; top = Math.min(top, sy - screenSize(t) * .55); }
+      x /= list.length;
+      let lb = labels.get(c);
+      if (!lb) { lb = el('button', 'label'); lb.type = 'button'; lb.addEventListener('click', () => pickCity(c)); labelBox.append(lb); labels.set(c, lb); }
+      const text = cityName(c) + (offMap(c) ? ' ↘' : '') + ' ' + list.filter((t) => !t.gone).length;
+      if (lb.textContent !== text) lb.textContent = text;
+      lb.hidden = false; lb.setAttribute('aria-pressed', state.city === c);
+      const w = lb.offsetWidth, h = 22, left = x - w / 2, y = top - h - 4;
+      const free = left > 4 && left + w < W - 4 && y > 4 && y + h < H - 4 && !taken.some((b) => left < b.x + b.w + 4 && left + w + 4 > b.x && y < b.y + b.h + 2 && y + h + 2 > b.y);
+      if (!free) { lb.hidden = true; continue; }
+      taken.push({ x: left, y, w, h }); live.add(c); lb.style.transform = `translate(${left.toFixed(1)}px, ${y.toFixed(1)}px)`;
+    }
+    labels.forEach((lb, c) => { if (!live.has(c)) lb.hidden = true; });
+  }
+
+  /* the home view shows all of Germany, whatever the shape of the frame */
+  const probe = new THREE.PerspectiveCamera(30, 1, .2, 120);
+  function frame() {
+    const W = stage.clientWidth, H = stage.clientHeight; if (!W || !H) return;
+    renderer.setSize(W, H, false); camera.aspect = probe.aspect = W / H; camera.updateProjectionMatrix(); probe.updateProjectionMatrix();
+    const corners = [[6.2, 47.6], [7.6, 47.4], [13.0, 47.4], [15.0, 51.0], [14.3, 54.0], [8.4, 55.1], [5.9, 51.0], [13.8, 48.6], [6.2, 53.6]];
+    let lo = 4, hi = 40;
+    for (let n = 0; n < 24; n++) {
+      const d = (lo + hi) / 2; aim(probe, { ...home, d });
+      const fits = corners.every(([lon, lat]) => { v.set(X(lon), .25, Z(lat)).project(probe); return Math.abs(v.x) < .94 && Math.abs(v.y) < .93; });
+      fits ? hi = d : lo = d;
+    }
+    const was = home.d; home.d = hi;
+    if (!touched) goal.d = home.d; else goal.d *= home.d / was;
+    keep(); dirty = true;
+  }
+  new ResizeObserver(frame).observe(stage); frame();
+
+  let last = clock(); const started = last;
+  function tick() {
+    requestAnimationFrame(tick);
+    const now = clock(), dt = Math.min(.05, now - last); last = now;
+    if (!introDone && now - started > 3.2) { introDone = true; if (!touched) ease = 4; }
+    /* a slow sway shows the depth until the visitor takes over */
+    const sway = !calm && !touched && introDone && now - started < 40;
+    if (sway) goal.az = home.az + Math.sin((now - started - 3.2) * .32) * 9 * DEG;
+    const k = calm ? 1 : 1 - Math.exp(-dt * ease);
+    let busy = sway;
+    for (const p of ['tx', 'tz', 'd', 'el', 'az']) { const gap = goal[p] - cur[p]; if (Math.abs(gap) > 4e-4) { cur[p] += gap * k; busy = true; } else cur[p] = goal[p]; }
+    for (const t of tiles) {
+      if (!t || !t.on) continue;
+      if (now - t.born < 2.4 || Math.abs(t.tx - t.x) + Math.abs(t.tz - t.z) > 1e-3 || Math.abs(t.grow - (t.sel ? 1.8 : t === hovered ? 1.4 : 1)) > .005) { busy = true; break; }
+    }
+    if (!busy && !dirty) return;
+    dirty = false;
+    aim(camera, cur);
+    selRing.visible = false;
+    for (const t of tiles) {
+      if (!t) continue;
+      const age = now - t.born, p = age / .6, shown = t.on && p > 0;
+      t.group.visible = shown;
+      if (!shown) { t.pool.visible = t.beam.visible = t.ring.visible = false; continue; }
+      const m = calm ? 1 : 1 - Math.exp(-dt * 9);
+      t.x += (t.tx - t.x) * m; t.z += (t.tz - t.z) * m;
+      if (t.x !== t.atX || t.z !== t.atZ) {
+        let h = 0; for (const [ox, oz] of [[0, 0], [-1, -1], [1, -1], [-1, 1], [1, 1]]) h = Math.max(h, hAt(t.x + ox * S * .45, t.z + oz * S * .45));
+        t.y = h + TH / 2 + .004; t.atX = t.x; t.atZ = t.z;
+      }
+      t.grow += ((t.sel ? 1.8 : t === hovered ? 1.4 : 1) - t.grow) * (calm ? 1 : 1 - Math.exp(-dt * 12));
+      const drop = (1 - out(p)) * 1.4, bounce = p > 1 && p < 1.5 ? Math.sin((p - 1) * 2 * Math.PI) * .035 * (1.5 - p) : 0;
+      /* during playback a new tile arrives big, then settles */
+      const hero = t.hero ? 1.1 * sstep(0, .35, p) * (1 - sstep(.7, 2, p)) : 0;
+      t.group.position.set(t.x, t.y + drop + Math.max(0, bounce) + hero * .09 + (t.grow - 1) * .16, t.z);
+      t.group.rotation.set(drop * .35, cur.az + t.yaw + (1 - out(p)) * .9 + (t.gone ? .22 : 0), drop * -.2);
+      t.group.scale.setScalar(Math.max(.001, back(p * 1.3) * (1 + hero) * t.grow));
+      t.body.material = t.dim ? bodyDim : t.gone ? bodyGrey : bodyMats[t.a.cat]; t.body.castShadow = !t.dim;
+      t.face.material = t.dim ? faceDim : t.gone ? faceGrey : faceMat;
+      if (t.gold) t.gold.visible = !t.gone && !t.dim;
+      t.pool.visible = p > .6 && !t.gone && !t.dim; t.pool.position.set(t.x, t.y - TH / 2 + .002, t.z);
+      const bm = (age - .1) / 1; t.beam.visible = !calm && bm > 0 && bm < 1 && !t.dim;
+      if (t.beam.visible) { t.beam.position.set(t.x, t.y, t.z); t.beam.material.opacity = .9 * Math.sin(Math.PI * Math.pow(bm, .6)) * (1 - bm * .4); t.beam.scale.set(1 + bm * .6, .5 + .7 * out(bm), 1 + bm * .6); }
+      const q = (age - .35) / .7; t.ring.visible = !calm && q > 0 && q < 1 && !t.dim;
+      if (t.ring.visible) { t.ring.position.set(t.x, t.y, t.z); t.ring.scale.setScalar(.16 + .6 * out(q)); t.ring.material.opacity = .95 * (1 - q); }
+      if (t.sel) { selRing.visible = true; selRing.position.copy(t.group.position); selRing.scale.setScalar(S * 1.45); }
+    }
+    renderer.render(scene, camera);
+    placeLabels();
+  }
+  /* tiles waiting from before the textures arrived drop in now */
+  const t0 = clock();
+  tiles.forEach((t) => { if (t && t.on && !calm) t.born = t0 + .25 + (t.a.m - M0) / (M1 - M0) * 2.4 + (t.i % 7) * .03; });
+  $('loading').hidden = true; $('hint').hidden = touched; delete $('loading').dataset.t;
+  requestAnimationFrame(tick);
+  /* read-only peek used by the page check */
+  window.mapView = () => ({ ready: introDone, el: goal.el / DEG, az: goal.az / DEG, d: goal.d, tiles: tiles.filter((t) => t && t.on).map((t) => { const [x, y] = project(t.group.position.x, t.group.position.y, t.group.position.z); return { id: t.i, x, y, size: screenSize(t), inside: x > 0 && y > 0 && x < stage.clientWidth && y < stage.clientHeight }; }) });
+}
+
+/* ---- selection ------------------------------------------------------------------------------------------------- */
+function select(id) { state.sel = id; update(); }
+function focusApp(id) {
+  const a = apps[id]; state.sel = id;
+  if (a.city) centreOn(a.city);
+  update();
+  if (matchMedia('(max-width: 860px)').matches) stage.scrollIntoView({ block: 'start', behavior: 'smooth' });
+}
+function pickCity(c) {
+  state.city = state.city === c ? null : c; state.sel = null;
+  if (state.city) centreOn(c); else fitView();
+  update();
+}
+function card() {
+  const box = $('card');
+  if (state.sel === null) { box.hidden = true; return; }
+  const a = apps[state.sel], t = L();
+  const head = el('div', 'head'), text = el('div'), x = el('button', 'close', '×');
+  x.type = 'button'; x.setAttribute('aria-label', t.close); x.addEventListener('click', () => { state.sel = null; update(); });
+  text.append(el('h3', '', a.n), el('p', '', a.maker)); head.append(icon(a), text, x);
+  const tags = el('div', 'tags'), area = el('span', 'tag', t.cats[a.cat]); area.style.setProperty('--c', DATA.cats[a.cat]);
+  const kind = el('span', 'tag', a.rx ? t.rx : t.other); if (a.rx) kind.style.setProperty('--c', 'var(--gold)');
+  tags.append(area, kind);
+  const dl = el('dl'), add = (k, v) => dl.append(el('dt', '', k), el('dd', '', v));
+  add(t.city, cityName(a.city) + (a.city && offMap(a.city) ? ' (' + t.offMap + ')' : ''));
+  add(a.rx ? t.listed : t.released, fmtDate(a.date));
+  add(t.status, t.st[a.status]);
+  if (a.removed) add(t.removed, fmtDate(a.removed));
+  if (a.city) add(t.source, t.basis[a.basis]);
+  const link = el('a', '', a.apple ? t.store : t.dir); link.target = '_blank'; link.rel = 'noopener';
+  link.href = a.apple ? 'https://apps.apple.com/de/app/id' + a.apple : 'https://diga.bfarm.de/de/verzeichnis';
+  box.replaceChildren(head, tags, dl, link); box.hidden = false;
+}
+
+/* ---- rail ------------------------------------------------------------------------------------------------------ */
+function rail() {
+  const t = L();
+  const now = apps.filter((a) => passFilters(a) && passTime(a) && passQuery(a));
+  const shown = now.filter((a) => !state.city || a.city === state.city);
+  $('num').textContent = shown.length;
+  $('numText').textContent = (shown.length === 1 ? t.app : t.apps) + (state.city ? ' ' + t.inCity + ' ' + cityName(state.city) : '') + ': ' + t.counts(shown.filter((a) => a.rx).length, shown.filter((a) => !a.rx).length, shown.filter(isGone).length);
+  $('chips').querySelectorAll('button').forEach((b, i) => {
+    b.setAttribute('aria-pressed', state.cats.has(i));
+    b.querySelector('small').textContent = apps.filter((a) => a.cat === i && passTime(a) && (state.type === 0 || (state.type === 1) === !!a.rx) && (state.gone || !a.removed)).length;
+  });
+  $('types').querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', state.type === i));
+  const per = new Map();
+  now.forEach((a) => { if (a.city && !isGone(a)) per.set(a.city, (per.get(a.city) || 0) + 1); });
+  const top = [...per].sort((p, q) => q[1] - p[1] || p[0].localeCompare(q[0])).slice(0, 5), max = top.length ? top[0][1] : 1;
+  $('cities').replaceChildren(...top.map(([c, n]) => {
+    const b = el('button'), bar = el('span', 'bar'); b.type = 'button'; bar.style.setProperty('--w', (n / max * 100) + '%');
+    b.append(el('span', '', cityName(c)), bar, el('em', '', n)); b.addEventListener('click', () => pickCity(c)); return b;
+  }));
+  $('listTitle').textContent = state.city ? cityName(state.city) : t.allApps;
+  $('allCities').hidden = !state.city;
+  const rows = shown.slice().sort((p, q) => q.date.localeCompare(p.date)).map((a) => {
+    const b = el('button', 'row'), mid = el('span'); b.type = 'button'; b.setAttribute('aria-current', state.sel === a.id);
+    mid.append(el('b', '', a.n), el('span', '', a.maker + ' · ' + cityName(a.city) + (isGone(a) ? ' · ' + t.st.retired : '')));
+    b.append(icon(a), mid, el('time', '', a.date.slice(0, 4))); b.addEventListener('click', () => focusApp(a.id)); return b;
+  });
+  $('list').replaceChildren(...(rows.length ? rows : [el('div', 'empty', t.nothing)]));
+}
+
+/* ---- timeline -------------------------------------------------------------------------------------------------- */
+const range = $('range'); range.min = M0; range.max = M1;
+function histogram() {
+  const n = M1 - M0 + 1, bins = Array.from({ length: n }, () => [0, 0]);
+  apps.forEach((a) => { if (passFilters(a) && passQuery(a) && (!state.city || a.city === state.city)) bins[a.m - M0][a.rx ? 0 : 1]++; });
+  const max = Math.max(3, ...bins.map((b) => b[0] + b[1]));
+  const svg = $('hist'); svg.setAttribute('viewBox', `0 0 ${n} ${max}`);
+  svg.innerHTML = bins.map(([rx, o], i) => {
+    const op = i + M0 <= state.month ? 1 : .25;
+    return (o ? `<rect x="${i}" y="${max - o}" width=".85" height="${o}" style="fill:var(--accent)" opacity="${op}"/>` : '') +
+      (rx ? `<rect x="${i}" y="${max - o - rx}" width=".85" height="${rx}" style="fill:var(--gold)" opacity="${op}"/>` : '');
+  }).join('');
+}
+function marks() {
+  const rx0 = monthOf('2020-09-01'), pos = (m) => ((m - M0) / (M1 - M0) * 100) + '%';
+  const items = [[M0, fmtMonth(M0, true)], [rx0, L().start], [M1, fmtMonth(M1, true)]];
+  $('marks').replaceChildren(...items.map(([m, text]) => { const s = el('span', '', text); s.style.left = pos(m); return s; }));
+}
+const ICON_PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l14 8-14 8z"/></svg>';
+const ICON_PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
+let timer = 0;
+function playing(on) {
+  clearTimeout(timer); timer = 0;
+  $('play').innerHTML = on ? ICON_PAUSE : ICON_PLAY; $('play').setAttribute('aria-label', on ? L().pause : L().play);
+  if (!on) return;
+  const step = () => {
+    if (state.month >= M1) { playing(false); return; }
+    state.month++; timeChanged();
+    timer = setTimeout(step, state.month < monthOf('2020-01-01') ? 35 : 150);
+  };
+  timer = setTimeout(step, 500);
+}
+function timeChanged() {
+  range.value = state.month; range.setAttribute('aria-valuetext', fmtMonth(state.month));
+  $('when').textContent = fmtMonth(state.month);
+  paintTiles(); rail(); histogram();
+}
+$('play').addEventListener('click', () => {
+  if (timer) return playing(false);
+  if (state.month >= M1) { state.month = M0; state.sel = null; card(); timeChanged(); }
+  playing(true);
+});
+range.addEventListener('input', () => { playing(false); state.month = +range.value; timeChanged(); });
+
+/* ---- controls and language ------------------------------------------------------------------------------------- */
+function update() { card(); timeChanged(); }
+function language(lang) {
+  state.lang = lang; store.set('lang', lang); document.documentElement.lang = lang;
+  const t = L();
+  document.querySelectorAll('[data-t]').forEach((n) => { n.textContent = t[n.dataset.t]; });
+  $('de').setAttribute('aria-pressed', lang === 'de'); $('en').setAttribute('aria-pressed', lang === 'en');
+  $('q').placeholder = t.search; $('q').setAttribute('aria-label', t.search); $('allCities').textContent = t.allCities;
+  range.setAttribute('aria-label', t.slider);
+  $('hint').textContent = touchy ? t.hintTouch : t.hint; stage.setAttribute('aria-label', t.mapLabel);
+  for (const k of ['zin', 'zout', 'zfit', 'tilt']) { $(k).setAttribute('aria-label', t[k]); $(k).title = t[k]; }
+  $('types').replaceChildren(...t.types.map((name, i) => {
+    const b = el('button', '', name); b.type = 'button';
+    b.addEventListener('click', () => { state.type = i; state.sel = null; layout(); update(); }); return b;
+  }));
+  $('chips').replaceChildren(...t.cats.map((name, i) => {
+    const b = el('button', 'chip'); b.type = 'button'; b.style.setProperty('--c', DATA.cats[i]);
+    b.append(el('i'), document.createTextNode(name), el('small'));
+    b.addEventListener('click', () => { state.cats.has(i) ? state.cats.delete(i) : state.cats.add(i); state.sel = null; layout(); update(); }); return b;
+  }));
+  $('aboutText').innerHTML = t.aboutText.map((p) => '<p>' + p + '</p>').join('');
+  marks(); playing(!!timer); layout(); update();
+}
+$('de').addEventListener('click', () => language('de'));
+$('en').addEventListener('click', () => language('en'));
+$('gone').addEventListener('change', (e) => { state.gone = e.target.checked; state.sel = null; layout(); update(); });
+$('q').addEventListener('input', (e) => { state.q = e.target.value.trim(); state.sel = null; state.city = null; update(); });
+$('q').addEventListener('keydown', (e) => { if (e.key !== 'Enter') return; const hit = apps.find((a) => passFilters(a) && passTime(a) && passQuery(a)); if (hit && state.q) focusApp(hit.id); });
+$('allCities').addEventListener('click', () => pickCity(state.city));
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && state.sel !== null) { state.sel = null; update(); } });
+
+language(state.lang);
+update(); playing(false); boot();
+</script>
+
+<script data-goatcounter="https://autobizx.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>
